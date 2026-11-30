@@ -1,0 +1,75 @@
+/* =========================================================
+   イキテル  notify.css
+   通知（Notyf）の文字の調整と、設定画面の「定期通知」欄の見た目。
+   ========================================================= */
+
+/* ---------- 見守り画面の通知 ---------- */
+.notyf__toast {
+  font-family: "Noto Sans JP", system-ui, sans-serif;
+}
+.notyf__message {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.notyf__dismiss-btn:focus-visible {
+  outline: 3px solid #FFFFFF;
+  outline-offset: -4px;
+}
+
+/* ---------- 設定画面：定期通知 ---------- */
+.notify-settings {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #e5e5e5;
+}
+.notify-settings[hidden] { display: none; }
+
+.notify-title {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+.notify-help {
+  margin: 0 0 16px;
+  color: #666;
+  font-size: 0.9rem;
+}
+.notify-empty {
+  margin: 0 0 12px;
+  color: #666;
+}
+.notify-empty[hidden] { display: none; }
+
+.notify-time-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.notify-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.auth-form .notify-time input {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+/* 「削除」「時刻を追加」は枠だけのボタンにする */
+.auth-form .notify-remove,
+.auth-form .notify-add {
+  background-color: #ffffff;
+  color: #246b6c;
+  border: 1px solid #2c7a7b;
+}
+.auth-form .notify-remove:hover,
+.auth-form .notify-add:hover {
+  background-color: #eef6f6;
+}
+.auth-form .notify-add { margin-bottom: 16px; }
+
+.notify-settings button:focus-visible {
+  outline: 3px solid #2563EB;
+  outline-offset: 2px;
+}

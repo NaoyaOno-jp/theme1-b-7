@@ -6,7 +6,10 @@
   <title>設定 | イキテル</title>
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="stylesheet" href="login.css?v=watched-name-1">
+  <link rel="stylesheet" href="notify.css?v=notify-1">
   <script src="login.js?v=watched-name-1" defer></script>
+  <script src="notify.js?v=notify-1" defer></script>
+  <script src="notify-settings.js?v=notify-1" defer></script>
 </head>
 <body>
   <main class="login-container">
@@ -19,6 +22,21 @@
       <button type="submit">変更を保存</button>
     </form>
     <p id="nameError" class="form-error" role="alert"></p>
+
+    <!-- 定期通知の時刻（notify-settings.js が動かす。名前のフォームと一緒に表示される） -->
+    <section id="notifySettings" class="notify-settings" aria-labelledby="notifyTitle" hidden>
+      <h2 id="notifyTitle" class="notify-title">定期通知</h2>
+      <p class="notify-help">毎日この時刻に、見守り画面へ様子をお知らせします（見守り画面を開いているときだけ）。</p>
+      <form id="notifyTimeForm" class="auth-form">
+        <p id="notifyEmpty" class="notify-empty">定期通知は設定されていません</p>
+        <ul id="notifyTimeList" class="notify-time-list"></ul>
+        <button id="addNotifyTime" class="notify-add" type="button">時刻を追加</button>
+        <button type="submit">通知時刻を保存</button>
+      </form>
+      <p id="notifyStatus" class="form-status" role="status"></p>
+      <p id="notifyError" class="form-error" role="alert"></p>
+    </section>
+
     <p class="auth-switch"><a href="index.html">見守り画面に戻る</a></p>
     <noscript>設定の変更にはJavaScriptを有効にしてください。</noscript>
   </main>

@@ -98,6 +98,7 @@ function receiveLightEvent(event) {
   state.lastChangeAt = at;
   state.lastHeartbeatAt = at; // 知らせが届いた＝中継器は動いている
   addRecord(at, event);
+  notifier.lightChanged(EVENT_TEXT[event], formatDayTime(at));
   render();
 }
 
@@ -148,13 +149,13 @@ function handleStatus(status) {
   }
 }
 
-// 家族への通知（デモではコンソールに出すだけ）
+// 家族への通知（画面を開いている間、notify.js が画面に出す）
 function sendNotification() {
   if (state.away) {
-    console.log('[イキテル] 留守中のため、通知を送りませんでした');
+    notifier.skippedWhileAway(THRESHOLD_HOURS);
     return;
   }
-  console.log(`[イキテル] 通知：${THRESHOLD_HOURS}時間、トイレの電気のオン・オフがありません`);
+  notifier.noActivity(THRESHOLD_HOURS);
 }
 
 
@@ -205,6 +206,13 @@ function render() {
   // ⑤ 直近の記録（新しい順）
   renderRecords();
   publishDemoState();
+
+  // 定期通知の時刻をまたいでいたら知らせる
+  notifier.checkSchedule({
+    label: STATUS_TEXT[status].label,
+    lastChange: $('#last-change').textContent,
+    away: state.away,
+  });
 }
 
 function renderRecords() {
@@ -368,7 +376,13 @@ function formatDuration(ms) {
 
 
 // ---------------------------------------------------------------------
-// 10. 起動
+// 10. 通知（notify.js の IkiteruNotifier。ログイン後の画面が見えている間だけ出す）
+// ---------------------------------------------------------------------
+const notifier = new IkiteruNotifier({ now, container: dashboard });
+
+
+// ---------------------------------------------------------------------
+// 11. 起動
 // ---------------------------------------------------------------------
 render();
 setInterval(render, MINUTE); // 画面は1分ごとに描き直す
