@@ -7,8 +7,13 @@
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="style.css?v=watched-name-1">
+  <!-- 通知の表示：Notyf 3.10.0（MIT ライセンス）を CDN から読み込む -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/notyf@3.10.0/notyf.min.css" integrity="sha384-snpJ3knpH6avB6cP1vPkNdmRzCYaCpom/3TNOyvo189BiogXYXQfXkyYpZ2/xADs" crossorigin="anonymous">
+  <link rel="stylesheet" href="notify.css?v=notify-1">
   <script src="login.js?v=watched-name-1" defer></script>
-  <script src="app.js?v=demo-controls-1" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/notyf@3.10.0/notyf.min.js" integrity="sha384-uuNfwJfjOG2ukYi4eAB11/t3lP4Zjf75a3UhgkLzEpiX8JpJfacpG7Ye+0tiVMxT" crossorigin="anonymous" defer></script>
+  <script src="notify.js?v=notify-1" defer></script>
+  <script src="app.js?v=notify-1" defer></script>
 </head>
 <body data-status="ok">
   <div id="session-check" class="session-check">
