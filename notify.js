@@ -11,8 +11,8 @@
 //   ・電気がついた／消えた            … 「今日 10:33 に点灯しました」（8秒で消える）
 //                                       一度知らせたら4時間は知らせない
 //   ・16時間、電気の動きがない        … 閉じるまで残す
-//   ・留守中なので16時間の通知を止めた … 8秒で消える
-//   ・定期通知（設定画面で決めた時刻） … その時刻の様子を、閉じるまで残す
+//   ・留守中なので16時間の通知を止めた … 「留守中のため通知を止めています」（8秒で消える）
+//   ・定期通知（設定画面で決めた時刻） … 最後に電気が動いた時刻を、閉じるまで残す
 // =====================================================================
 
 
@@ -138,23 +138,20 @@ class IkiteruNotifier {
     ]);
   }
 
-  // 16時間たったが、留守中なので知らせを止めた
+  // 16時間たったが、留守中なので知らせを止めた（hours は呼び出し元との約束のため受け取るだけ）
   skippedWhileAway(hours) {
-    this.show('quiet', [`${hours}時間、電気のオン・オフがありませんが、留守中のため通知を止めています`]);
+    this.show('quiet', ['留守中のため通知を止めています']);
   }
 
-  // 定期通知：設定した時刻をまたいでいたら、今の様子を1回だけ知らせる
-  // summary: { label: 状態の文言, lastChange: 最後に電気が動いた時刻の文言, away: 留守中か }
+  // 定期通知：設定した時刻をまたいでいたら、最後に電気が動いた時刻を1回だけ知らせる
+  // summary: { lastChange: 最後に電気が動いた時刻の文言 }（label・away も渡されるが使わない）
   checkSchedule(summary) {
     const t = this.now();
     const due = NotifySchedule.latestBetween(NotifySchedule.load(), this.lastCheckAt, t);
     this.lastCheckAt = t;
     if (!due || !this.isActive()) return;
 
-    this.show('schedule', [
-      `${due.getHours()}:${String(due.getMinutes()).padStart(2, '0')} の定期通知：${summary.label}${summary.away ? '（留守中）' : ''}`,
-      `最後に電気がついた・消えた：${summary.lastChange}`,
-    ]);
+    this.show('schedule', [`最後に電気がついた・消えた：${summary.lastChange}`]);
   }
 
   // ---- ここから下は内部で使う ----
