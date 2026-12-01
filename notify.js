@@ -9,7 +9,7 @@
 //
 // ■ 出す通知
 //   ・電気がついた／消えた            … 「今日 10:33 に点灯しました」（8秒で消える）
-//                                       一度知らせたら4時間は知らせず、回数だけ数えて次の知らせに添える
+//                                       一度知らせたら4時間は知らせない
 //   ・16時間、電気の動きがない        … 閉じるまで残す
 //   ・留守中なので16時間の通知を止めた … 8秒で消える
 //   ・定期通知（設定画面で決めた時刻） … その時刻の様子を、閉じるまで残す
@@ -100,7 +100,6 @@ class IkiteruNotifier {
     this.waiting = [];
     this.lastCheckAt = now(); // 定期通知の時刻を、どこまで確かめたか
     this.lastLightNoticeAt = null; // 点灯・消灯を最後に知らせた時刻
-    this.skippedLightCount = 0;    // そのあと知らせずに数えた点灯・消灯の回数
 
     if (typeof Notyf === 'function') {
       this.notyf = new Notyf({
@@ -120,24 +119,15 @@ class IkiteruNotifier {
   }
 
   // 電気がついた／消えた（eventText: 「点灯」「消灯」、timeText: 「今日 10:33」）
-  // 前回知らせてから一定時間たっていなければ知らせず、回数だけ数えておく。
-  // 次に知らせるとき、知らせなかった回数を添える（記録の一覧にはすべて残る）
+  // 前回知らせてから一定時間たっていなければ知らせない（記録の一覧にはすべて残る）
   lightChanged(eventText, timeText) {
     const t = this.now();
     const interval = IkiteruNotifier.LIGHT_NOTICE_INTERVAL_MIN * 60 * 1000;
     const tooSoon = this.lastLightNoticeAt !== null && t - this.lastLightNoticeAt < interval;
-    if (tooSoon || !this.isActive()) {
-      this.skippedLightCount += 1;
-      return;
-    }
+    if (tooSoon || !this.isActive()) return;
 
-    const lines = [`${timeText} に${eventText}しました`];
-    if (this.skippedLightCount > 0) {
-      lines.push(`ほかに、知らせなかった点灯・消灯が ${this.skippedLightCount} 回ありました`);
-    }
-    this.show('light', lines);
+    this.show('light', [`${timeText} に${eventText}しました`]);
     this.lastLightNoticeAt = t;
-    this.skippedLightCount = 0;
   }
 
   // 16時間、電気の動きがなかった
