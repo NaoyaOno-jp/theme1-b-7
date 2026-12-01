@@ -98,7 +98,6 @@ function receiveLightEvent(event) {
   state.lastChangeAt = at;
   state.lastHeartbeatAt = at; // 知らせが届いた＝中継器は動いている
   addRecord(at, event);
-  notifier.lightChanged(EVENT_TEXT[event], formatDayTime(at));
   render();
 }
 
