@@ -7,12 +7,10 @@
 //   https://github.com/caroso1222/notyf
 //   index.html で CDN から読み込み、ここでは new Notyf(...) と notyf.open(...) を呼ぶだけ。
 //
-// ■ 出す通知
-//   ・電気がついた／消えた            … 「今日 10:33 に点灯しました」（8秒で消える）
-//                                       一度知らせたら4時間は知らせず、回数だけ数えて次の知らせに添える
+// ■ 出す通知（電気がついた・消えたことは通知せず、見守り画面の「直近の記録」に残すだけ）
 //   ・16時間、電気の動きがない        … 閉じるまで残す
-//   ・留守中なので16時間の通知を止めた … 8秒で消える
-//   ・定期通知（設定画面で決めた時刻） … その時刻の様子を、閉じるまで残す
+//   ・留守中なので16時間の通知を止めた … 「留守中のため通知を止めています」（8秒で消える）
+//   ・定期通知（設定画面で決めた時刻） … 最後に電気が動いた時刻を、閉じるまで残す
 // =====================================================================
 
 
@@ -78,7 +76,6 @@ class NotifySchedule {
 class IkiteruNotifier {
   // 通知の種類ごとの色と、表示しておく時間（0 は閉じるまで残す）
   static TYPES = [
-    { type: 'light',    background: '#1F2937', duration: 8000 }, // 点灯・消灯
     { type: 'quiet',    background: '#4B5563', duration: 8000 }, // 留守中で止めた
     { type: 'alert',    background: '#B45309', duration: 0 },    // 16時間
     { type: 'schedule', background: '#155E33', duration: 0 },    // 定期通知
@@ -87,11 +84,6 @@ class IkiteruNotifier {
   // 画面が隠れている間（ログインの確認中など）に届いたら、表示されるまで待たせる種類
   static WAIT_WHILE_HIDDEN = ['alert'];
 
-  // 点灯・消灯の知らせを、一度出してから次に出すまでにあける時間（分）
-  // 何度かのトイレの点灯・消灯が1回の知らせにまとまり、
-  // 起きている間の知らせが1日に数回に収まる長さとして4時間（240分）にしている
-  static LIGHT_NOTICE_INTERVAL_MIN = 240;
-
   // now: アプリの時計（デモの早送りを含む）
   // container: この要素が見えている間だけ通知を出す（ログインできるまでは隠れている）
   constructor({ now, container }) {
@@ -99,8 +91,6 @@ class IkiteruNotifier {
     this.container = container;
     this.waiting = [];
     this.lastCheckAt = now(); // 定期通知の時刻を、どこまで確かめたか
-    this.lastLightNoticeAt = null; // 点灯・消灯を最後に知らせた時刻
-    this.skippedLightCount = 0;    // そのあと知らせずに数えた点灯・消灯の回数
 
     if (typeof Notyf === 'function') {
       this.notyf = new Notyf({
@@ -119,52 +109,28 @@ class IkiteruNotifier {
       .observe(container, { attributes: true, attributeFilter: ['hidden'] });
   }
 
-  // 電気がついた／消えた（eventText: 「点灯」「消灯」、timeText: 「今日 10:33」）
-  // 前回知らせてから一定時間たっていなければ知らせず、回数だけ数えておく。
-  // 次に知らせるとき、知らせなかった回数を添える（記録の一覧にはすべて残る）
-  lightChanged(eventText, timeText) {
-    const t = this.now();
-    const interval = IkiteruNotifier.LIGHT_NOTICE_INTERVAL_MIN * 60 * 1000;
-    const tooSoon = this.lastLightNoticeAt !== null && t - this.lastLightNoticeAt < interval;
-    if (tooSoon || !this.isActive()) {
-      this.skippedLightCount += 1;
-      return;
-    }
-
-    const lines = [`${timeText} に${eventText}しました`];
-    if (this.skippedLightCount > 0) {
-      lines.push(`ほかに、知らせなかった点灯・消灯が ${this.skippedLightCount} 回ありました`);
-    }
-    this.show('light', lines);
-    this.lastLightNoticeAt = t;
-    this.skippedLightCount = 0;
-  }
-
   // 16時間、電気の動きがなかった
   noActivity(hours) {
     this.show('alert', [
-      `${hours}時間、トイレの電気のオン・オフがありません`,
+      `${hours}時間、電気のオン・オフがありません`,
       '様子を確認してください',
     ]);
   }
 
-  // 16時間たったが、留守中なので知らせを止めた
+  // 16時間たったが、留守中なので知らせを止めた（hours は呼び出し元との約束のため受け取るだけ）
   skippedWhileAway(hours) {
-    this.show('quiet', [`${hours}時間、電気のオン・オフがありませんが、留守中のため通知を止めています`]);
+    this.show('quiet', ['留守中のため通知を止めています']);
   }
 
-  // 定期通知：設定した時刻をまたいでいたら、今の様子を1回だけ知らせる
-  // summary: { label: 状態の文言, lastChange: 最後に電気が動いた時刻の文言, away: 留守中か }
+  // 定期通知：設定した時刻をまたいでいたら、最後に電気が動いた時刻を1回だけ知らせる
+  // summary: { lastChange: 最後に電気が動いた時刻の文言 }（label・away も渡されるが使わない）
   checkSchedule(summary) {
     const t = this.now();
     const due = NotifySchedule.latestBetween(NotifySchedule.load(), this.lastCheckAt, t);
     this.lastCheckAt = t;
     if (!due || !this.isActive()) return;
 
-    this.show('schedule', [
-      `${due.getHours()}:${String(due.getMinutes()).padStart(2, '0')} の定期通知：${summary.label}${summary.away ? '（留守中）' : ''}`,
-      `最後に電気がついた・消えた：${summary.lastChange}`,
-    ]);
+    this.show('schedule', [`最後に電気がついた・消えた：${summary.lastChange}`]);
   }
 
   // ---- ここから下は内部で使う ----
