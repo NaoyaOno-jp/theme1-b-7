@@ -112,7 +112,7 @@ class IkiteruNotifier {
   // 16時間、電気の動きがなかった
   noActivity(hours) {
     this.show('alert', [
-      `${hours}時間、トイレの電気のオン・オフがありません`,
+      `${hours}時間、電気のオン・オフがありません`,
       '様子を確認してください',
     ]);
   }

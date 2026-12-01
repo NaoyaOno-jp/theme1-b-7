@@ -6,7 +6,7 @@
 // ■ 実物のセンサー（中継器）がないので、入力を次のように仮定している
 //
 //  【入れられた入力】
-//   ・トイレの電気がついた／消えたとき、中継器は1件ずつ知らせてくる
+//   ・電気がついた／消えたとき、中継器は1件ずつ知らせてくる
 //       → receiveLightEvent('on' | 'off')
 //   ・中継器は電源が入っている間、10分ごとに「動いている」信号を送ってくる
 //       → receiveHeartbeat()
@@ -73,7 +73,7 @@ const state = {
 
 // デモ側だけが知っている「本当の様子」（実物では家の中で起きていること）
 const demo = {
-  lightIsOn: false,     // トイレの電気
+  lightIsOn: false,     // 電気がついているか
   relayPlugged: true,   // 中継器が差さっているか
 };
 
@@ -81,7 +81,7 @@ const demo = {
 let notifiedFor = null;   // どの時刻について通知済みか
 let lostRecorded = false; // 「信号が途絶えた」を記録済みか
 
-// 最初のダミーの記録（朝と昼のトイレ）
+// 最初のダミーの記録（朝と昼に電気を使った例）
 addRecord(new Date(startAt - 4 * HOUR - 3 * MINUTE), 'on');
 addRecord(new Date(startAt - 4 * HOUR), 'off');
 addRecord(new Date(startAt - 75 * MINUTE), 'on');
