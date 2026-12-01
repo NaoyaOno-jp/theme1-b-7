@@ -9,6 +9,7 @@
 //
 // ■ 出す通知
 //   ・電気がついた／消えた            … 「今日 10:33 に点灯しました」（8秒で消える）
+//                                       一度知らせたら60分は知らせず、回数だけ数えて次の知らせに添える
 //   ・16時間、電気の動きがない        … 閉じるまで残す
 //   ・留守中なので16時間の通知を止めた … 8秒で消える
 //   ・定期通知（設定画面で決めた時刻） … その時刻の様子を、閉じるまで残す
@@ -86,6 +87,11 @@ class IkiteruNotifier {
   // 画面が隠れている間（ログインの確認中など）に届いたら、表示されるまで待たせる種類
   static WAIT_WHILE_HIDDEN = ['alert'];
 
+  // 点灯・消灯の知らせを、一度出してから次に出すまでにあける時間（分）
+  // トイレ1回分の点灯・消灯（数分〜十数分）が1回の知らせにまとまり、
+  // 1日の知らせが数回に収まる長さとして60分にしている
+  static LIGHT_NOTICE_INTERVAL_MIN = 60;
+
   // now: アプリの時計（デモの早送りを含む）
   // container: この要素が見えている間だけ通知を出す（ログインできるまでは隠れている）
   constructor({ now, container }) {
@@ -93,6 +99,8 @@ class IkiteruNotifier {
     this.container = container;
     this.waiting = [];
     this.lastCheckAt = now(); // 定期通知の時刻を、どこまで確かめたか
+    this.lastLightNoticeAt = null; // 点灯・消灯を最後に知らせた時刻
+    this.skippedLightCount = 0;    // そのあと知らせずに数えた点灯・消灯の回数
 
     if (typeof Notyf === 'function') {
       this.notyf = new Notyf({
@@ -112,8 +120,24 @@ class IkiteruNotifier {
   }
 
   // 電気がついた／消えた（eventText: 「点灯」「消灯」、timeText: 「今日 10:33」）
+  // 前回知らせてから一定時間たっていなければ知らせず、回数だけ数えておく。
+  // 次に知らせるとき、知らせなかった回数を添える（記録の一覧にはすべて残る）
   lightChanged(eventText, timeText) {
-    this.show('light', [`${timeText} に${eventText}しました`]);
+    const t = this.now();
+    const interval = IkiteruNotifier.LIGHT_NOTICE_INTERVAL_MIN * 60 * 1000;
+    const tooSoon = this.lastLightNoticeAt !== null && t - this.lastLightNoticeAt < interval;
+    if (tooSoon || !this.isActive()) {
+      this.skippedLightCount += 1;
+      return;
+    }
+
+    const lines = [`${timeText} に${eventText}しました`];
+    if (this.skippedLightCount > 0) {
+      lines.push(`ほかに、知らせなかった点灯・消灯が ${this.skippedLightCount} 回ありました`);
+    }
+    this.show('light', lines);
+    this.lastLightNoticeAt = t;
+    this.skippedLightCount = 0;
   }
 
   // 16時間、電気の動きがなかった
